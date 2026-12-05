@@ -26,9 +26,16 @@ header{background:var(--ink);color:#fffefa}
 .hero h1{font-size:clamp(2rem,6vw,4rem);line-height:1.04;letter-spacing:-.065em;margin:12px 0;overflow-wrap:anywhere}
 .trip-picker{max-width:100%;width:auto;background:#243c31;color:white;border:1px solid #ffffff40;border-radius:8px;padding:7px 10px;min-height:42px}
 .hero-meta{color:#d3dfd4;margin:0}
+.trip-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trip-delete{background:transparent;color:inherit;border-color:#ffffff40;font-size:.85rem}
+.trip-delete:hover{border-color:white}
+.confirm-copy{margin:0;overflow-wrap:anywhere}
+.destructive{background:#9e2920;border-color:#9e2920;color:white}
+.people-row{flex-wrap:wrap}
 .total{background:var(--green);color:var(--ink);border-radius:17px;padding:18px 22px}
 .total span{display:block;font-size:.85rem;font-weight:750}
 .total strong{display:block;font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:-.06em;overflow-wrap:anywhere}
+[hidden]{display:none!important}
 main.shell{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:22px;padding-block:26px}
 .stack{display:grid;gap:22px;min-width:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
@@ -83,7 +90,10 @@ legend{font-weight:650}
     </div>
     <div class="hero">
       <div>
-        <select id="trips" class="trip-picker" aria-label="Cambiar de viaje"></select>
+        <div class="trip-controls" id="trip-controls">
+          <select id="trips" class="trip-picker" aria-label="Cambiar de viaje"></select>
+          <button class="trip-delete" data-action="delete-trip">Borrar viaje</button>
+        </div>
         <h1 id="title"></h1>
         <p class="hero-meta" id="meta"></p>
       </div>
@@ -91,7 +101,7 @@ legend{font-weight:650}
     </div>
   </div>
 </header>
-<main class="shell">
+<main class="shell" id="dashboard">
   <section class="card" aria-labelledby="expenses-title">
     <div class="card-head">
       <div><h2 id="expenses-title">Gastos</h2><p id="expense-count"></p></div>
@@ -260,6 +270,12 @@ const list = (rows, message) => rows.length ? '<ul>' + rows.join('') + '</ul>' :
 
 function render() {
   const trip = activeTrip();
+  $('trip-controls').hidden = !trip;
+  $('dashboard').hidden = !trip;
+  $('title').textContent = trip?.name || 'Tus viajes';
+  $('meta').textContent = trip ? count(trip.people.length, 'persona', 'personas') : 'Crea un viaje para empezar.';
+  $('total').parentElement.hidden = !trip;
+  if (!trip) return;
   const {total, ledgers} = totals(trip);
   payments = minimumPayments(ledgers);
   const names = new Map(trip.people.map(person => [person.id, person.name]));
@@ -268,8 +284,6 @@ function render() {
     '<option value="' + escape(item.id) + '">' + escape(item.id === demo.id ? 'Viaje de ejemplo' : item.name) + '</option>'
   ).join('');
   $('trips').value = trip.id;
-  $('title').textContent = trip.name;
-  $('meta').textContent = count(trip.people.length, 'persona', 'personas');
   $('total').textContent = money(total);
   $('expense-count').textContent = count(trip.expenses.length, 'gasto registrado', 'gastos registrados');
   $('payment-count').textContent = payments.length
@@ -290,9 +304,11 @@ function render() {
   $('people').innerHTML = list(trip.people.map(({id, name}, index) => {
     const {paid, share} = ledgers.get(id);
     const initials = name.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('es-ES');
-    return '<li class="row"><span class="avatar" aria-hidden="true" style="--avatar:' + palette[index % palette.length] + '">' +
+    return '<li class="row people-row"><span class="avatar" aria-hidden="true" style="--avatar:' + palette[index % palette.length] + '">' +
       escape(initials) + '</span><div class="grow"><strong>' + escape(name) + '</strong><small>Pagó ' +
-      money(paid) + '</small></div><div><strong class="money">' + money(share) + '</strong><small>Le corresponde</small></div></li>';
+      money(paid) + '</small></div><div><strong class="money">' + money(share) + '</strong><small>Le corresponde</small></div>' +
+      '<button class="icon-button" data-action="edit-person" data-id="' + escape(id) +
+      '" aria-label="Editar nombre de ' + escape(name) + '">✎</button></li>';
   }), 'Añade a las personas que van al viaje.');
   $('copy').disabled = trip.expenses.length === 0;
   summary = [trip.name, 'Total del viaje: ' + money(total), '', 'Quién paga a quién',
@@ -307,22 +323,20 @@ function render() {
 
 // Only update the stored split when the expense is saved. Adding a person
 // later never changes shares on expenses already recorded.
-function modal(title, fields, submitLabel, onSubmit, onDelete) {
+function modal(title, fields, submitLabel, onSubmit, secondary, destructive = false) {
   const dialog = $('dialog');
   dialog.innerHTML = '<form><div class="dialog-head"><h2 id="dialog-title">' + title +
     '</h2><button type="button" class="icon-button" data-action="close" aria-label="Cerrar">×</button></div>' +
     fields + '<p class="error" role="alert"></p><div class="actions">' +
-    (onDelete ? '<button type="button" class="danger" id="delete-expense">Eliminar</button>' : '') +
-    '<button class="primary" type="submit">' + submitLabel + '</button></div></form>';
+    (secondary ? '<button type="button" class="danger" id="modal-secondary">' + secondary.label + '</button>' : '') +
+    '<button class="' + (destructive ? 'destructive' : 'primary') + '" type="submit">' + submitLabel + '</button></div></form>';
   const form = dialog.querySelector('form');
   const error = form.querySelector('.error');
   form.addEventListener('submit', event => {
     event.preventDefault();
     error.textContent = onSubmit(new FormData(form)) || '';
   });
-  if (onDelete) $('delete-expense').addEventListener('click', () => {
-    if (confirm('¿Eliminar este gasto?') && onDelete()) dialog.close();
-  });
+  if (secondary) $('modal-secondary').addEventListener('click', secondary.run);
   dialog.showModal();
 }
 
@@ -359,7 +373,10 @@ function expenseDialog(trip, expense) {
       const item = {id: expense?.id || uid(), name, cents, payer: data.get('payer'), shares};
       const expenses = expense ? trip.expenses.map(current => current.id === item.id ? item : current) : [...trip.expenses, item];
       if (updateTrip({...trip, expenses})) $('dialog').close();
-    }, expense && (() => updateTrip({...trip, expenses: trip.expenses.filter(item => item.id !== expense.id)})));
+    }, expense && {label: 'Eliminar', run: () => {
+      if (confirm('¿Eliminar este gasto?') &&
+          updateTrip({...trip, expenses: trip.expenses.filter(item => item.id !== expense.id)})) $('dialog').close();
+    }});
 }
 
 function peopleDialog(trip) {
@@ -374,6 +391,73 @@ function peopleDialog(trip) {
       const people = [...trip.people, ...names.map(name => ({id: uid(), name}))];
       if (updateTrip({...trip, people})) $('dialog').close();
     });
+}
+
+function editPerson(trip, person) {
+  modal('Editar persona',
+    '<label class="field">Nombre<input name="name" required maxlength="50" autofocus value="' +
+    escape(person.name) + '"></label>', 'Guardar nombre', data => {
+      const name = data.get('name').trim();
+      if (!name) return 'Escribe un nombre.';
+      if (trip.people.some(other => other.id !== person.id &&
+          other.name.toLocaleLowerCase('es-ES') === name.toLocaleLowerCase('es-ES'))) {
+        return 'Usa un nombre distinto para identificar a esta persona.';
+      }
+      const people = trip.people.map(other => other.id === person.id ? {...person, name} : other);
+      if (updateTrip({...trip, people})) $('dialog').close();
+    }, {label: 'Quitar del viaje', run: () => {
+      $('dialog').close();
+      removePerson(trip, person);
+    }});
+}
+
+function removePerson(trip, person) {
+  const people = trip.people.filter(other => other.id !== person.id);
+  const related = trip.expenses.filter(expense => expense.payer === person.id || expense.shares.includes(person.id));
+  const needsReplacement = people.length && related.some(expense =>
+    expense.payer === person.id || (expense.shares.length === 1 && expense.shares[0] === person.id));
+
+  let details = '<p class="confirm-copy">¿Quitar a <strong>' + escape(person.name) + '</strong> de este viaje?</p>';
+  if (related.length) {
+    details += '<p class="confirm-copy">Esta persona figura en ' + count(related.length, 'gasto', 'gastos') + '. ' +
+      (people.length
+        ? 'Se recalculará su reparto entre las personas que sigan incluidas.'
+        : 'Al quitar a la última persona se borrarán todos los gastos del viaje.') + '</p>';
+  }
+  if (needsReplacement) {
+    details += '<label class="field">Persona que la sustituye<select name="replacement" required>' +
+      '<option value="">Elige una persona</option>' + people.map(other =>
+        '<option value="' + escape(other.id) + '">' + escape(other.name) + '</option>'
+      ).join('') + '</select><small>Se le asignarán los pagos que hizo y los gastos que se repartían solo con ella.</small></label>';
+  }
+
+  modal('Quitar persona', details, 'Quitar persona', data => {
+    const replacement = data.get('replacement');
+    const expenses = people.length ? trip.expenses.map(expense => {
+      const shares = expense.shares.filter(id => id !== person.id);
+      return {
+        ...expense,
+        payer: expense.payer === person.id ? replacement : expense.payer,
+        shares: shares.length ? shares : [replacement]
+      };
+    }) : [];
+    if (updateTrip({...trip, people, expenses})) {
+      $('dialog').close();
+      document.querySelector('[data-action="people"]').focus();
+    }
+  }, {label: 'Cancelar', run: () => $('dialog').close()}, true);
+}
+
+function deleteTrip(trip) {
+  modal('Borrar viaje',
+    '<p class="confirm-copy">Se borrará <strong>' + escape(trip.name) +
+    '</strong> con todas sus personas y gastos. Esta acción es permanente.</p>', 'Borrar viaje', () => {
+      const trips = state.trips.filter(other => other.id !== trip.id);
+      if (save({trips, active: trips[0]?.id ?? null})) {
+        $('dialog').close();
+        document.querySelector(trips.length ? '#trips' : '[data-action="new"]').focus();
+      }
+    }, {label: 'Cancelar', run: () => $('dialog').close()}, true);
 }
 
 function newTrip() {
@@ -431,6 +515,8 @@ document.addEventListener('click', event => {
   switch (button.dataset.action) {
     case 'new': newTrip(); break;
     case 'people': peopleDialog(trip); break;
+    case 'edit-person': editPerson(trip, trip.people.find(person => person.id === button.dataset.id)); break;
+    case 'delete-trip': deleteTrip(trip); break;
     case 'expense': trip.people.length ? expenseDialog(trip) : peopleDialog(trip); break;
     case 'edit': expenseDialog(trip, trip.expenses.find(item => item.id === button.dataset.id)); break;
     case 'copy': copySummary(); break;
