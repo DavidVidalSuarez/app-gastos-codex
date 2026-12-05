@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es-ES">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172922">
+<title>EntreTodos · Gastos de viaje</title>
+<style>
+:root{color-scheme:light;--ink:#172922;--muted:#58695f;--paper:#f6f5ee;--card:#fffefa;--line:#e4e6dc;--green:#dff18c;--accent:#235744;font:16px/1.5 system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:1px solid var(--line);border-radius:11px;background:var(--card);padding:9px 14px;font-weight:650;min-height:44px}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #649a67;outline-offset:3px}
+.primary{background:var(--green);border-color:var(--green);color:var(--ink)}
+.dark{background:var(--ink);border-color:var(--ink);color:white}
+.shell{max-width:1160px;margin:auto;padding-inline:28px}
+header{background:var(--ink);color:#fffefa}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:17px;border-bottom:1px solid #ffffff25}
+.brand{font-size:1.13rem;font-weight:780;display:flex;align-items:center;gap:10px;letter-spacing:-.03em}
+.brand span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--green);color:var(--ink);font-size:20px}
+.hero{padding-block:30px 38px;display:grid;grid-template-columns:1fr minmax(210px,270px);align-items:end;gap:24px}
+.hero h1{font-size:clamp(2rem,6vw,4rem);line-height:1.04;letter-spacing:-.065em;margin:12px 0;overflow-wrap:anywhere}
+.trip-picker{max-width:100%;width:auto;background:#243c31;color:white;border:1px solid #ffffff40;border-radius:8px;padding:7px 10px;min-height:42px}
+.hero-meta{color:#d3dfd4;margin:0}
+.total{background:var(--green);color:var(--ink);border-radius:17px;padding:18px 22px}
+.total span{display:block;font-size:.85rem;font-weight:750}
+.total strong{display:block;font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:-.06em;overflow-wrap:anywhere}
+main.shell{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:22px;padding-block:26px}
+.stack{display:grid;gap:22px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:20px}
+h2{font-size:1.27rem;letter-spacing:-.035em;margin:0}
+.muted,small{color:var(--muted)}
+.card-head p{margin:4px 0 0;font-size:.86rem}
+ul{list-style:none;padding:0;margin:0}
+.row{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:13px 20px;min-width:0}
+.row strong,.row small{display:block;overflow-wrap:anywhere}
+.grow{flex:1;min-width:0}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+.avatar,.expense-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:11px;font-weight:800;font-size:.82rem;background:#edf0e3}
+.avatar{border-radius:50%;background:var(--avatar,#e7efce)}
+.icon-button{padding:0;width:44px;flex:none;font-size:1.05rem}
+.empty{margin:0;padding:24px 20px;color:var(--muted);border-top:1px solid var(--line)}
+.settlement{background:#edf1e4}
+.settlement .row,.settlement .empty{border-color:#dbe3d3}
+.copy-wrap{padding:14px 20px 20px}
+.copy-wrap button{width:100%}
+.arrow{color:var(--accent);font-weight:800}
+footer{padding-block:0 24px;color:var(--muted);font-size:.84rem;text-align:center}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px)}
+dialog::backdrop{background:#0d211aaa}
+dialog form,.dialog-body{padding:22px;display:grid;gap:15px}
+.dialog-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.actions{justify-content:flex-end;flex-wrap:wrap}
+label{font-weight:650}
+.field{display:grid;gap:5px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:44px;border:1px solid #b9c3b9;border-radius:9px;padding:8px 10px;background:var(--card)}
+select.trip-picker{width:auto;background:#243c31;color:white;border-color:#ffffff40}
+textarea{resize:vertical}
+fieldset{border:1px solid var(--line);border-radius:9px;padding:5px 12px 10px;margin:0;min-width:0}
+legend{font-weight:650}
+.check{display:flex;gap:9px;min-height:42px;align-items:center;overflow-wrap:anywhere}
+.check input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.error{color:#9e2920;margin:0}
+.error:empty{display:none}
+.danger{color:#9e2920;margin-right:auto}
+#notice{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:10px;padding:10px 16px;width:max-content;max-width:calc(100% - 24px);z-index:2}
+#notice:empty{display:none}
+@media(max-width:720px){.shell{padding-inline:16px}.hero{grid-template-columns:1fr;gap:16px;padding-block:22px}.total{padding:12px 16px}main.shell{grid-template-columns:1fr;padding-block:16px;gap:16px}.stack{gap:16px}.card-head,.row{padding-inline:14px}.copy-wrap{padding-inline:14px}}
+@media(max-width:365px){.row{gap:7px}.expense-icon{display:none}.brand{font-size:1rem}.top button{padding-inline:9px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="shell">
+    <div class="top">
+      <div class="brand"><span aria-hidden="true">↗</span> EntreTodos</div>
+      <button class="primary" data-action="new">＋ Nuevo viaje</button>
+    </div>
+    <div class="hero">
+      <div>
+        <select id="trips" class="trip-picker" aria-label="Cambiar de viaje"></select>
+        <h1 id="title"></h1>
+        <p class="hero-meta" id="meta"></p>
+      </div>
+      <div class="total"><span>Total del viaje</span><strong id="total"></strong></div>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <section class="card" aria-labelledby="expenses-title">
+    <div class="card-head">
+      <div><h2 id="expenses-title">Gastos</h2><p id="expense-count"></p></div>
+      <button class="dark" data-action="expense">＋ Añadir gasto</button>
+    </div>
+    <div id="expenses"></div>
+  </section>
+  <div class="stack">
+    <section class="card settlement" aria-labelledby="payments-title">
+      <div class="card-head"><div><h2 id="payments-title">Quién paga a quién</h2><p id="payment-count"></p></div></div>
+      <div id="payments"></div>
+      <div class="copy-wrap"><button class="dark" data-action="copy" id="copy">▢ &nbsp; Copiar para WhatsApp</button></div>
+    </section>
+    <section class="card" aria-labelledby="people-title">
+      <div class="card-head"><h2 id="people-title">Personas</h2><button data-action="people">＋ Añadir</button></div>
+      <div id="people"></div>
+    </section>
+  </div>
+</main>
+<footer class="shell">Los datos se guardan en este navegador.</footer>
+<div id="notice" role="status"></div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const storageKey = 'entretodos-viajes-v1';
+const euros = new Intl.NumberFormat('es-ES', {style: 'currency', currency: 'EUR'});
+const money = cents => euros.format(cents / 100);
+const count = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural);
+const escape = value => String(value).replace(/[&<>"']/g, char =>
+  ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[char]);
+const palette = ['#e4edbe', '#f4dfcc', '#dedff2', '#d2eadf', '#f5e5ad'];
+const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+const demo = {
+  id: 'demo', name: 'Escapada a Lisboa',
+  people: ['Lucía', 'Álvaro', 'Marta', 'Dani'].map((name, id) => ({id: String(id), name})),
+  expenses: [
+    {id: 'stay', name: 'Apartamento en Alfama', cents: 26000, payer: '0', shares: ['0','1','2','3']},
+    {id: 'dinner', name: 'Cena en Bairro Alto', cents: 8460, payer: '1', shares: ['0','1','2','3']},
+    {id: 'train', name: 'Tren a Sintra', cents: 1840, payer: '2', shares: ['0','2']},
+    {id: 'coffee', name: 'Café y pastéis', cents: 1670, payer: '3', shares: ['0','1','2','3']}
+  ]
+};
+
+let state = {active: demo.id, trips: [demo]};
+let payments = [];
+let summary = '';
+let noticeTimer;
+try {
+  const saved = localStorage.getItem(storageKey);
+  if (saved) state = JSON.parse(saved);
+} catch {
+  notify('No se han podido leer los datos guardados.');
+}
+
+function notify(message) {
+  $('notice').textContent = message;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { $('notice').textContent = ''; }, 4500);
+}
+
+function activeTrip() {
+  return state.trips.find(trip => trip.id === state.active);
+}
+
+function save(next) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(next));
+  } catch {
+    notify('No se han podido guardar los cambios en este navegador.');
+    return false;
+  }
+  state = next;
+  render();
+  return true;
+}
+
+function updateTrip(trip) {
+  return save({...state, trips: state.trips.map(item => item.id === trip.id ? trip : item)});
+}
+
+function totals(trip) {
+  const ledgers = new Map(trip.people.map(person => [person.id, {id: person.id, paid: 0, share: 0}]));
+  let total = 0;
+  for (const expense of trip.expenses) {
+    total += expense.cents;
+    ledgers.get(expense.payer).paid += expense.cents;
+    const base = Math.floor(expense.cents / expense.shares.length);
+    const remainder = expense.cents % expense.shares.length;
+    expense.shares.forEach((id, index) => {
+      ledgers.get(id).share += base + Number(index < remainder);
+    });
+  }
+  return {total, ledgers};
+}
+
+// An optimal set of direct payments can be a forest: a cycle can be
+// adjusted until one payment vanishes. Each tree has a leaf whose whole
+// balance is cleared by one transfer. Trying every debtor/creditor pair
+// therefore includes an optimal leaf-removal order.
+function minimumPayments(ledgers) {
+  const debtors = [];
+  const creditors = [];
+  for (const {id, paid, share} of ledgers.values()) {
+    if (paid < share) debtors.push({id, cents: share - paid});
+    if (paid > share) creditors.push({id, cents: paid - share});
+  }
+
+  function transfer(debt, credit) {
+    return {from: debt.id, to: credit.id, cents: Math.min(debt.cents, credit.cents)};
+  }
+
+  function subtract(list, index, cents) {
+    if (list[index].cents === cents) return list.filter((_, i) => i !== index);
+    return list.map((item, i) => i === index ? {...item, cents: item.cents - cents} : item);
+  }
+
+  const memo = new Map();
+  function solve(debts, credits) {
+    if (!debts.length) return [];
+    const lowerBound = Math.max(debts.length, credits.length);
+    const key = debts.map(item => item.id + ':' + item.cents).join(',') + '|' +
+      credits.map(item => item.id + ':' + item.cents).join(',');
+    if (memo.has(key)) return memo.get(key);
+
+    // Clearing an equal pair preserves the optimum. The pair can form its
+    // own balanced group, with the remaining members rebalanced together.
+    const equalDebt = debts.findIndex(debt => credits.some(credit => credit.cents === debt.cents));
+    if (equalDebt !== -1) {
+      const equalCredit = credits.findIndex(credit => credit.cents === debts[equalDebt].cents);
+      const payment = transfer(debts[equalDebt], credits[equalCredit]);
+      const result = [payment, ...solve(subtract(debts, equalDebt, payment.cents),
+        subtract(credits, equalCredit, payment.cents))];
+      memo.set(key, result);
+      return result;
+    }
+
+    let best;
+    const seenDebts = new Set();
+    for (const [i, debt] of debts.entries()) {
+      if (seenDebts.has(debt.cents)) continue;
+      seenDebts.add(debt.cents);
+      const seenCredits = new Set();
+      for (const [j, credit] of credits.entries()) {
+        if (seenCredits.has(credit.cents)) continue;
+        seenCredits.add(credit.cents);
+        const payment = transfer(debt, credit);
+        const remainingDebts = subtract(debts, i, payment.cents);
+        const remainingCredits = subtract(credits, j, payment.cents);
+        if (best && 1 + Math.max(remainingDebts.length, remainingCredits.length) >= best.length) continue;
+        const candidate = [payment, ...solve(remainingDebts, remainingCredits)];
+        if (!best || candidate.length < best.length) best = candidate;
+        if (best.length === lowerBound) break;
+      }
+      if (best.length === lowerBound) break;
+    }
+    memo.set(key, best);
+    return best;
+  }
+  return solve(debtors, creditors);
+}
+
+const list = (rows, message) => rows.length ? '<ul>' + rows.join('') + '</ul>' :
+  '<p class="empty">' + message + '</p>';
+
+function render() {
+  const trip = activeTrip();
+  const {total, ledgers} = totals(trip);
+  payments = minimumPayments(ledgers);
+  const names = new Map(trip.people.map(person => [person.id, person.name]));
+  const nameOf = id => escape(names.get(id));
+  $('trips').innerHTML = state.trips.map(item =>
+    '<option value="' + escape(item.id) + '">' + escape(item.id === demo.id ? 'Viaje de ejemplo' : item.name) + '</option>'
+  ).join('');
+  $('trips').value = trip.id;
+  $('title').textContent = trip.name;
+  $('meta').textContent = count(trip.people.length, 'persona', 'personas');
+  $('total').textContent = money(total);
+  $('expense-count').textContent = count(trip.expenses.length, 'gasto registrado', 'gastos registrados');
+  $('payment-count').textContent = payments.length
+    ? count(payments.length, 'pago para cuadrar las cuentas', 'pagos para cuadrar las cuentas')
+    : 'Reparto de gastos';
+  $('expenses').innerHTML = list(trip.expenses.slice().reverse().map(expense =>
+    '<li class="row"><span class="expense-icon" aria-hidden="true">€</span><div class="grow"><strong>' +
+    escape(expense.name) + '</strong><small>Pagó ' + nameOf(expense.payer) + ' · ' +
+    (expense.shares.length === trip.people.length ? 'Entre todos' : 'Entre ' + expense.shares.map(nameOf).join(', ')) +
+    '</small></div><strong class="money">' + money(expense.cents) + '</strong>' +
+    '<button class="icon-button" data-action="edit" data-id="' + escape(expense.id) +
+    '" aria-label="Editar ' + escape(expense.name) + '">✎</button></li>'
+  ), 'Añade el primer gasto del viaje.');
+  $('payments').innerHTML = list(payments.map(({from, to, cents}) =>
+    '<li class="row"><span class="grow"><strong>' + nameOf(from) + ' <span class="arrow" aria-label="paga a">→</span> ' +
+    nameOf(to) + '</strong></span><strong class="money">' + money(cents) + '</strong></li>'
+  ), trip.expenses.length ? 'Las cuentas están cuadradas.' : 'Los pagos aparecerán cuando apuntes gastos.');
+  $('people').innerHTML = list(trip.people.map(({id, name}, index) => {
+    const {paid, share} = ledgers.get(id);
+    const initials = name.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('es-ES');
+    return '<li class="row"><span class="avatar" aria-hidden="true" style="--avatar:' + palette[index % palette.length] + '">' +
+      escape(initials) + '</span><div class="grow"><strong>' + escape(name) + '</strong><small>Pagó ' +
+      money(paid) + '</small></div><div><strong class="money">' + money(share) + '</strong><small>Le corresponde</small></div></li>';
+  }), 'Añade a las personas que van al viaje.');
+  $('copy').disabled = trip.expenses.length === 0;
+  summary = [trip.name, 'Total del viaje: ' + money(total), '', 'Quién paga a quién',
+    ...(payments.length ? payments.map(({from, to, cents}) => names.get(from) + ' paga ' + money(cents) + ' a ' + names.get(to))
+      : ['Las cuentas están cuadradas.']), '', 'Gastos por persona',
+    ...trip.people.map(({id, name}) => {
+      const {paid, share} = ledgers.get(id);
+      return name + ': pagó ' + money(paid) + ' · le corresponde ' + money(share);
+    })
+  ].join('\n');
+}
+
+// Only update the stored split when the expense is saved. Adding a person
+// later never changes shares on expenses already recorded.
+function modal(title, fields, submitLabel, onSubmit, onDelete) {
+  const dialog = $('dialog');
+  dialog.innerHTML = '<form><div class="dialog-head"><h2 id="dialog-title">' + title +
+    '</h2><button type="button" class="icon-button" data-action="close" aria-label="Cerrar">×</button></div>' +
+    fields + '<p class="error" role="alert"></p><div class="actions">' +
+    (onDelete ? '<button type="button" class="danger" id="delete-expense">Eliminar</button>' : '') +
+    '<button class="primary" type="submit">' + submitLabel + '</button></div></form>';
+  const form = dialog.querySelector('form');
+  const error = form.querySelector('.error');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    error.textContent = onSubmit(new FormData(form)) || '';
+  });
+  if (onDelete) $('delete-expense').addEventListener('click', () => {
+    if (confirm('¿Eliminar este gasto?') && onDelete()) dialog.close();
+  });
+  dialog.showModal();
+}
+
+function parseAmount(value) {
+  const parts = /^(\d+)(?:[,.](\d{1,2}))?$/.exec(value.trim());
+  if (!parts) return null;
+  const cents = Number(parts[1]) * 100 + Number((parts[2] || '').padEnd(2, '0'));
+  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
+}
+
+function expenseDialog(trip, expense) {
+  const picked = new Set(expense ? expense.shares : trip.people.map(person => person.id));
+  const options = trip.people.map(({id, name}) =>
+    '<option value="' + escape(id) + '"' + (expense?.payer === id ? ' selected' : '') + '>' + escape(name) + '</option>'
+  ).join('');
+  const shares = trip.people.map(({id, name}) =>
+    '<label class="check"><input type="checkbox" name="shares" value="' + escape(id) + '"' +
+    (picked.has(id) ? ' checked' : '') + '><span>' + escape(name) + '</span></label>'
+  ).join('');
+  modal(expense ? 'Editar gasto' : 'Añadir gasto',
+    '<label class="field">Concepto<input name="name" required maxlength="100" placeholder="Ej. Cena del sábado" autofocus value="' +
+    escape(expense?.name || '') + '"></label>' +
+    '<label class="field">Importe (€)<input name="amount" required inputmode="decimal" maxlength="18" placeholder="0,00" value="' +
+    (expense ? (expense.cents / 100).toFixed(2).replace('.', ',') : '') + '"></label>' +
+    '<label class="field">Quién pagó<select name="payer">' + options + '</select></label>' +
+    '<fieldset><legend>Repartir entre</legend>' + shares + '</fieldset>', 'Guardar gasto', data => {
+      const name = data.get('name').trim();
+      const cents = parseAmount(data.get('amount'));
+      const shares = data.getAll('shares');
+      if (!name) return 'Escribe el concepto del gasto.';
+      if (!cents) return 'Introduce un importe válido mayor que cero, con hasta dos decimales.';
+      if (cents > 99999999999) return 'El importe máximo por gasto es de 999.999.999,99 €.';
+      if (!shares.length) return 'Selecciona al menos a una persona para el reparto.';
+      const item = {id: expense?.id || uid(), name, cents, payer: data.get('payer'), shares};
+      const expenses = expense ? trip.expenses.map(current => current.id === item.id ? item : current) : [...trip.expenses, item];
+      if (updateTrip({...trip, expenses})) $('dialog').close();
+    }, expense && (() => updateTrip({...trip, expenses: trip.expenses.filter(item => item.id !== expense.id)})));
+}
+
+function peopleDialog(trip) {
+  modal('Añadir personas',
+    '<label class="field">Nombres<textarea name="people" required maxlength="2000" rows="3" placeholder="Un nombre por línea" autofocus></textarea></label>',
+    'Añadir personas', data => {
+      const names = data.get('people').split('\n').map(name => name.trim()).filter(Boolean);
+      if (!names.length) return 'Escribe al menos un nombre.';
+      if (names.some(name => name.length > 50)) return 'Cada nombre puede tener hasta 50 caracteres.';
+      const normalized = [...trip.people.map(person => person.name), ...names].map(name => name.toLocaleLowerCase('es-ES'));
+      if (new Set(normalized).size !== normalized.length) return 'Usa nombres distintos para identificar a cada persona.';
+      const people = [...trip.people, ...names.map(name => ({id: uid(), name}))];
+      if (updateTrip({...trip, people})) $('dialog').close();
+    });
+}
+
+function newTrip() {
+  modal('Nuevo viaje', '<label class="field">Nombre del viaje<input name="name" required maxlength="80" placeholder="Ej. Fin de semana en Cádiz" autofocus></label>',
+    'Crear viaje', data => {
+      const name = data.get('name').trim();
+      if (!name) return 'Escribe un nombre para el viaje.';
+      const trip = {id: uid(), name, people: [], expenses: []};
+      if (save({active: trip.id, trips: [...state.trips, trip]})) {
+        $('dialog').close();
+        peopleDialog(trip);
+      }
+    });
+}
+
+async function copySummary() {
+  const text = summary;
+  try {
+    await navigator.clipboard.writeText(text);
+    notify('Resumen copiado. Ya puedes pegarlo en WhatsApp.');
+    return;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    area.readOnly = true;
+    document.body.append(area);
+    area.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    area.remove();
+    $('copy').focus();
+    if (copied) {
+      notify('Resumen copiado. Ya puedes pegarlo en WhatsApp.');
+      return;
+    }
+  }
+  $('dialog').innerHTML = '<div class="dialog-body"><div class="dialog-head"><h2 id="dialog-title">Resumen para WhatsApp</h2>' +
+    '<button type="button" class="icon-button" data-action="close" aria-label="Cerrar">×</button></div>' +
+    '<label class="field">Selecciona y copia el texto<textarea rows="9" readonly></textarea></label></div>';
+  const area = $('dialog').querySelector('textarea');
+  area.value = text;
+  $('dialog').showModal();
+  area.select();
+}
+
+$('trips').addEventListener('change', event => {
+  if (!save({...state, active: event.target.value})) event.target.value = state.active;
+});
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const trip = activeTrip();
+  switch (button.dataset.action) {
+    case 'new': newTrip(); break;
+    case 'people': peopleDialog(trip); break;
+    case 'expense': trip.people.length ? expenseDialog(trip) : peopleDialog(trip); break;
+    case 'edit': expenseDialog(trip, trip.expenses.find(item => item.id === button.dataset.id)); break;
+    case 'copy': copySummary(); break;
+    case 'close': $('dialog').close(); break;
+  }
+});
+
+render();
+</script>
+</body>
+</html>
